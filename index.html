@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MyDrive" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <title>MyDrive</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #242424;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.15);
+      --text: #f0f0f0;
+      --text2: #888;
+      --text3: #555;
+      --accent: #c8f060;
+      --accent-dim: rgba(200,240,96,0.12);
+      --danger: #ff5f5f;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+    /* TOP BAR */
+    #topbar { position: sticky; top: 0; z-index: 100; background: rgba(15,15,15,0.85); backdrop-filter: blur(16px); padding: 16px 20px 12px; border-bottom: 1px solid var(--border); }
+    .topbar-row1 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .app-name { font-size: 20px; font-weight: 500; letter-spacing: -0.5px; }
+    .app-name span { color: var(--accent); }
+    .storage-badge { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); background: var(--surface); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; }
+    .search-wrap { position: relative; }
+    #search { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px 10px 36px; font-size: 15px; color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; }
+    #search:focus { border-color: var(--border2); }
+    #search::placeholder { color: var(--text3); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 14px; pointer-events: none; }
+
+    /* FOLDER TABS */
+    #folder-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 16px 20px 4px; scrollbar-width: none; }
+    #folder-tabs::-webkit-scrollbar { display: none; }
+    .tab { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 30px; font-size: 13px; font-weight: 500; border: 1px solid var(--border); background: var(--surface); color: var(--text2); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .tab.active { background: var(--accent); color: #0f0f0f; border-color: var(--accent); }
+    .tab-count { font-size: 11px; opacity: 0.7; }
+
+    /* ACTIONS BAR */
+    #actions { display: flex; gap: 10px; padding: 12px 20px; }
+    .btn { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; border: none; transition: all 0.18s; }
+    .btn-primary { background: var(--accent); color: #0f0f0f; flex: 1; justify-content: center; }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-secondary { background: var(--surface); color: var(--text2); border: 1px solid var(--border); }
+    .btn-secondary:active { background: var(--surface2); }
+
+    /* FILE LIST */
+    #file-list { padding: 4px 20px 100px; }
+    .section-head { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; padding: 16px 0 8px; }
+    .file-item { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s, background 0.15s; position: relative; overflow: hidden; }
+    .file-item.selected { border-color: var(--accent); background: var(--accent-dim); }
+    .file-item:active { background: var(--surface2); }
+    .file-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .icon-doc { background: rgba(56,130,246,0.15); }
+    .icon-pdf { background: rgba(255,95,95,0.15); }
+    .icon-img { background: rgba(52,199,89,0.15); }
+    .icon-vid { background: rgba(255,179,0,0.15); }
+    .icon-folder { background: rgba(200,240,96,0.15); }
+    .icon-other { background: rgba(136,136,136,0.15); }
+    .file-info { flex: 1; min-width: 0; }
+    .file-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+    .file-sub { font-size: 12px; color: var(--text2); display: flex; gap: 8px; }
+    .file-type-badge { font-family: 'DM Mono', monospace; font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 500; }
+    .badge-doc { background: rgba(56,130,246,0.15); color: #6aacff; }
+    .badge-pdf { background: rgba(255,95,95,0.15); color: #ff8080; }
+    .badge-img { background: rgba(52,199,89,0.15); color: #5dda7a; }
+    .badge-vid { background: rgba(255,179,0,0.15); color: #ffc940; }
+    .badge-other { background: rgba(136,136,136,0.15); color: #aaa; }
+    .file-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.2s; }
+    .file-item.selected .file-actions { opacity: 1; }
+    .del-btn { background: rgba(255,95,95,0.15); border: none; color: #ff8080; border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+    /* EMPTY STATE */
+    .empty { text-align: center; padding: 60px 20px; color: var(--text3); }
+    .empty-icon { font-size: 48px; margin-bottom: 16px; }
+    .empty-title { font-size: 16px; color: var(--text2); margin-bottom: 8px; }
+    .empty-sub { font-size: 13px; line-height: 1.6; }
+
+    /* MODAL */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: flex; align-items: flex-end; justify-content: center; z-index: 200; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius) var(--radius) 0 0; padding: 24px 20px; width: 100%; max-width: 480px; }
+    .modal-title { font-size: 16px; font-weight: 500; margin-bottom: 16px; }
+    .modal-input { width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 15px; color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; margin-bottom: 16px; }
+    .modal-input:focus { border-color: var(--accent); }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-cancel { flex: 1; padding: 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); font-size: 15px; font-family: 'DM Sans', sans-serif; cursor: pointer; }
+    .modal-create { flex: 2; padding: 12px; background: var(--accent); border: none; border-radius: var(--radius-sm); color: #0f0f0f; font-size: 15px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; }
+
+    /* BOTTOM NAV */
+    #bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,15,15,0.92); backdrop-filter: blur(16px); border-top: 1px solid var(--border); display: flex; padding: 8px 0 env(safe-area-inset-bottom, 8px); z-index: 100; }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0; cursor: pointer; color: var(--text3); font-size: 10px; font-weight: 500; transition: color 0.15s; }
+    .nav-item.active { color: var(--accent); }
+    .nav-icon { font-size: 20px; line-height: 1; }
+
+    /* INSTALL BANNER */
+    #install-banner { display: none; position: fixed; top: 0; left: 0; right: 0; background: var(--accent); color: #0f0f0f; padding: 12px 16px; z-index: 300; font-size: 13px; font-weight: 500; text-align: center; cursor: pointer; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .file-item { animation: fadeIn 0.2s ease both; }
+  </style>
+</head>
+<body>
+
+<div id="install-banner" onclick="installApp()">📲 Tap to install MyDrive on your home screen</div>
+
+<div id="topbar">
+  <div class="topbar-row1">
+    <div class="app-name">My<span>Drive</span></div>
+    <div class="storage-badge" id="storage-badge">0 KB used</div>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input id="search" type="search" placeholder="Search files and folders..." oninput="handleSearch(this.value)" />
+  </div>
+</div>
+
+<div id="folder-tabs"></div>
+
+<div id="actions">
+  <label class="btn btn-primary" style="cursor:pointer;">
+    ↑ Upload File
+    <input type="file" multiple style="display:none" onchange="handleUpload(this)" />
+  </label>
+  <button class="btn btn-secondary" onclick="showFolderModal()">📁 New Folder</button>
+</div>
+
+<div id="file-list"></div>
+
+<div id="bottom-nav">
+  <div class="nav-item active" onclick="setView('all')">
+    <div class="nav-icon">🗂</div>All Files
+  </div>
+  <div class="nav-item" onclick="setView('recent')">
+    <div class="nav-icon">🕐</div>Recent
+  </div>
+  <div class="nav-item" onclick="setView('starred')">
+    <div class="nav-icon">⭐</div>Starred
+  </div>
+</div>
+
+<div class="modal-bg" id="modal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-title">New Folder</div>
+    <input class="modal-input" id="folder-input" placeholder="Folder name" />
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-create" onclick="createFolder()">Create</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB = {
+  load() {
+    try {
+      return JSON.parse(localStorage.getItem('mydrive') || 'null') || { folders: [], files: [], starred: [] };
+    } catch { return { folders: [], files: [], starred: [] }; }
+  },
+  save(data) {
+    try { localStorage.setItem('mydrive', JSON.stringify(data)); } catch(e) { alert('Storage full. Delete some files to free space.'); }
+  }
+};
+
+let data = DB.load();
+let state = { folder: 'all', search: '', view: 'all', selected: new Set() };
+
+const typeMap = {
+  'pdf': { icon: '📕', badge: 'badge-pdf', bg: 'icon-pdf', label: 'PDF' },
+  'doc': { icon: '📄', badge: 'badge-doc', bg: 'icon-doc', label: 'DOC' },
+  'docx': { icon: '📄', badge: 'badge-doc', bg: 'icon-doc', label: 'DOCX' },
+  'txt': { icon: '📝', badge: 'badge-doc', bg: 'icon-doc', label: 'TXT' },
+  'jpg': { icon: '🖼', badge: 'badge-img', bg: 'icon-img', label: 'IMG' },
+  'jpeg': { icon: '🖼', badge: 'badge-img', bg: 'icon-img', label: 'IMG' },
+  'png': { icon: '🖼', badge: 'badge-img', bg: 'icon-img', label: 'PNG' },
+  'gif': { icon: '🖼', badge: 'badge-img', bg: 'icon-img', label: 'GIF' },
+  'mp4': { icon: '🎬', badge: 'badge-vid', bg: 'icon-vid', label: 'MP4' },
+  'mov': { icon: '🎬', badge: 'badge-vid', bg: 'icon-vid', label: 'MOV' },
+  'mp3': { icon: '🎵', badge: 'badge-other', bg: 'icon-other', label: 'MP3' },
+};
+
+function getType(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  return typeMap[ext] || { icon: '📎', badge: 'badge-other', bg: 'icon-other', label: ext.toUpperCase() };
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1024/1024).toFixed(1) + ' MB';
+}
+
+function totalSize() {
+  return data.files.reduce((s, f) => s + (f.size || 0), 0);
+}
+
+function render() {
+  renderTabs();
+  renderFiles();
+  document.getElementById('storage-badge').textContent = formatSize(totalSize()) + ' used';
+}
+
+function renderTabs() {
+  const allFolders = [{ id: 'all', name: 'All' }, ...data.folders];
+  document.getElementById('folder-tabs').innerHTML = allFolders.map(f => {
+    const count = f.id === 'all' ? data.files.length : data.files.filter(fi => fi.folder === f.id).length;
+    return `<div class="tab ${state.folder === f.id ? 'active' : ''}" onclick="setFolder('${f.id}')">
+      ${f.name} <span class="tab-count">${count}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderFiles() {
+  let files = [...data.files];
+  if (state.view === 'recent') files = files.slice(-10).reverse();
+  else if (state.view === 'starred') files = files.filter(f => data.starred.includes(f.id));
+  else if (state.folder !== 'all') files = files.filter(f => f.folder === state.folder);
+
+  if (state.search) {
+    const q = state.search.toLowerCase();
+    files = files.filter(f => f.name.toLowerCase().includes(q));
+  }
+
+  const list = document.getElementById('file-list');
+  if (files.length === 0) {
+    list.innerHTML = `<div class="empty">
+      <div class="empty-icon">${state.search ? '🔍' : '📂'}</div>
+      <div class="empty-title">${state.search ? 'No results found' : 'Nothing here yet'}</div>
+      <div class="empty-sub">${state.search ? 'Try a different search term.' : 'Upload files or create a folder to get started.'}</div>
+    </div>`;
+    return;
+  }
+
+  if (state.folder === 'all' && !state.search && state.view === 'all') {
+    const ungrouped = files.filter(f => !f.folder);
+    const grouped = {};
+    data.folders.forEach(fo => { grouped[fo.id] = files.filter(f => f.folder === fo.id); });
+
+    let html = '';
+    data.folders.forEach(fo => {
+      if (!grouped[fo.id].length) return;
+      html += `<div class="section-head">📁 ${fo.name}</div>`;
+      grouped[fo.id].forEach((f, i) => { html += fileHTML(f, i); });
+    });
+    if (ungrouped.length) {
+      html += `<div class="section-head">Files</div>`;
+      ungrouped.forEach((f, i) => { html += fileHTML(f, i); });
+    }
+    list.innerHTML = html;
+  } else {
+    list.innerHTML = files.map((f, i) => fileHTML(f, i)).join('');
+  }
+}
+
+function fileHTML(f, i) {
+  const t = getType(f.name);
+  const sel = state.selected.has(f.id);
+  const starred = data.starred.includes(f.id);
+  return `<div class="file-item ${sel ? 'selected' : ''}" style="animation-delay:${i*0.03}s" onclick="toggleSelect('${f.id}')">
+    <div class="file-icon ${t.bg}">${t.icon}</div>
+    <div class="file-info">
+      <div class="file-name">${f.name}</div>
+      <div class="file-sub">
+        <span class="file-type-badge ${t.badge}">${t.label}</span>
+        <span>${f.sizeLabel || ''}</span>
+        <span>${f.date || ''}</span>
+      </div>
+    </div>
+    <div class="file-actions">
+      <button class="del-btn" onclick="event.stopPropagation();starFile('${f.id}')">${starred ? '⭐' : '☆'}</button>
+      <button class="del-btn" onclick="event.stopPropagation();deleteFile('${f.id}')">🗑</button>
+    </div>
+  </div>`;
+}
+
+function toggleSelect(id) {
+  if (state.selected.has(id)) state.selected.delete(id);
+  else state.selected.add(id);
+  renderFiles();
+}
+
+function setFolder(id) {
+  state.folder = id;
+  state.view = 'all';
+  state.selected.clear();
+  document.querySelectorAll('.nav-item').forEach((el,i) => el.classList.toggle('active', i === 0));
+  render();
+}
+
+function setView(v) {
+  state.view = v;
+  state.folder = 'all';
+  state.selected.clear();
+  document.querySelectorAll('.nav-item').forEach((el, i) => {
+    el.classList.toggle('active', ['all','recent','starred'][i] === v);
+  });
+  render();
+}
+
+function handleSearch(q) {
+  state.search = q;
+  renderFiles();
+}
+
+function handleUpload(input) {
+  const files = Array.from(input.files);
+  let count = 0;
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const entry = {
+        id: 'f' + Date.now() + Math.random(),
+        name: file.name,
+        size: file.size,
+        sizeLabel: formatSize(file.size),
+        folder: state.folder !== 'all' ? state.folder : '',
+        date: new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short' }),
+        dataUrl: e.target.result
+      };
+      data.files.unshift(entry);
+      count++;
+      if (count === files.length) { DB.save(data); render(); }
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+
+function deleteFile(id) {
+  if (!confirm('Delete this file?')) return;
+  data.files = data.files.filter(f => f.id !== id);
+  data.starred = data.starred.filter(s => s !== id);
+  state.selected.delete(id);
+  DB.save(data);
+  render();
+}
+
+function starFile(id) {
+  if (data.starred.includes(id)) data.starred = data.starred.filter(s => s !== id);
+  else data.starred.push(id);
+  DB.save(data);
+  renderFiles();
+}
+
+function showFolderModal() {
+  document.getElementById('modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('folder-input').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+}
+
+function createFolder() {
+  const name = document.getElementById('folder-input').value.trim();
+  if (!name) return;
+  data.folders.push({ id: 'fo' + Date.now(), name });
+  DB.save(data);
+  closeModal();
+  render();
+}
+
+document.getElementById('folder-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') createFolder();
+  if (e.key === 'Escape') closeModal();
+});
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'block';
+});
+function installApp() {
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; document.getElementById('install-banner').style.display = 'none'; }
+}
+window.addEventListener('appinstalled', () => { document.getElementById('install-banner').style.display = 'none'; });
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+render();
+</script>
+</body>
+</html>
